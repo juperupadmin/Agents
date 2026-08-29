@@ -6,6 +6,9 @@
 
 - `agent.py` — `Agent`（思考 → 调用工具 → 观察结果 → 循环）与 `Tool` 定义
 - `test_agent.py` — 单元测试
+- `copilot_studio_client.py` — 通过 Direct Line 调用已发布的 Copilot Studio Agent
+- `copilot-studio/` — Copilot Studio 版本的 Instructions、工具与主题定义
+- `docs/copilot-studio-agent.md` — 在 Copilot Studio 中重建同一 Agent 的完整指南
 
 ## 使用方式
 
@@ -35,3 +38,19 @@ python agent.py
 ```bash
 python -m unittest
 ```
+
+## 在 Copilot Studio 中运行同一个 Agent
+
+`docs/copilot-studio-agent.md` 说明如何把该 Agent 映射为 Microsoft Copilot Studio
+托管 Agent（Instructions、生成式编排、工具、步数限制、发布与 ALM）。
+发布 Direct Line 频道后，可以从 Python 调用它：
+
+```python
+import os
+from copilot_studio_client import DirectLineClient
+
+client = DirectLineClient(secret=os.environ["DIRECT_LINE_SECRET"])
+print(client.ask("Echo 'hello' back to me."))
+```
+
+Direct Line 密钥须通过环境变量或 Key Vault 提供，不要提交到仓库。
