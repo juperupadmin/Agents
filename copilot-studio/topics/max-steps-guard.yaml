@@ -1,0 +1,52 @@
+# Copilot Studio topic — paste into Topics → Add a topic → From blank →
+# "..." menu → Open code editor, then replace the contents with this YAML.
+#
+# Purpose: the Copilot Studio counterpart of `max_steps` in `agent.py`. It counts
+# turns in the current session and stops the conversation once the limit is
+# reached, instead of looping indefinitely.
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnRecognizedIntent
+  id: main
+  intent:
+    triggerQueries:
+      - continue working on this
+      - keep going
+      - try again
+
+  actions:
+    - kind: SetVariable
+      id: init_max_steps
+      variable: Global.MaxSteps
+      value: =If(IsBlank(Global.MaxSteps), 10, Global.MaxSteps)
+
+    - kind: SetVariable
+      id: increment_step
+      variable: Global.StepCount
+      value: =If(IsBlank(Global.StepCount), 1, Global.StepCount + 1)
+
+    - kind: ConditionGroup
+      id: check_step_limit
+      conditions:
+        - id: over_limit
+          condition: =Global.StepCount > Global.MaxSteps
+          actions:
+            - kind: SendActivity
+              id: limit_reached
+              activity: |-
+                Stopped: reached the maximum number of steps ({Global.MaxSteps}).
+                Here is what I have so far — tell me how you would like to narrow
+                the request, or say "reset" to start over.
+
+            - kind: SetVariable
+              id: reset_counter
+              variable: Global.StepCount
+              value: 0
+
+            - kind: EndConversation
+              id: end_after_limit
+
+      elseActions:
+        - kind: SendActivity
+          id: continue_message
+          activity: Continuing (step {Global.StepCount} of {Global.MaxSteps}).
