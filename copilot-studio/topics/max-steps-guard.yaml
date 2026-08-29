@@ -18,7 +18,7 @@ beginDialog:
     - kind: SetVariable
       id: init_max_steps
       variable: Global.MaxSteps
-      value: 10
+      value: =If(IsBlank(Global.MaxSteps), 10, Global.MaxSteps)
 
     - kind: SetVariable
       id: increment_step

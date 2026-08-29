@@ -12,11 +12,14 @@ Usage::
     print(client.ask("Echo 'hello' back to me."))
 
 The client depends only on the standard library. Network access is isolated in
-``_http_json`` so it can be replaced in tests.
+``_http_json`` so it can be replaced in tests. ``timeout`` bounds how long the
+client waits for the agent to reply, while ``http_timeout`` bounds each
+individual HTTP request.
 """
 
 from __future__ import annotations
 
+import functools
 import json
 import time
 import urllib.error
@@ -24,6 +27,7 @@ import urllib.request
 from typing import Callable, Dict, List, Optional
 
 DEFAULT_ENDPOINT = "https://directline.botframework.com/v3/directline"
+DEFAULT_HTTP_TIMEOUT = 30.0
 
 
 class DirectLineError(RuntimeError):
@@ -34,7 +38,11 @@ HttpJson = Callable[[str, str, Dict[str, str], Optional[dict]], dict]
 
 
 def _http_json(
-    url: str, method: str, headers: Dict[str, str], payload: Optional[dict]
+    url: str,
+    method: str,
+    headers: Dict[str, str],
+    payload: Optional[dict],
+    http_timeout: float = DEFAULT_HTTP_TIMEOUT,
 ) -> dict:
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(url, data=data, method=method)
@@ -43,7 +51,7 @@ def _http_json(
     if data is not None:
         request.add_header("Content-Type", "application/json")
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with urllib.request.urlopen(request, timeout=http_timeout) as response:
             body = response.read().decode("utf-8")
     except urllib.error.URLError as exc:  # network, DNS, HTTP errors
         raise DirectLineError(f"Direct Line request failed: {exc}") from exc
@@ -60,7 +68,8 @@ class DirectLineClient:
         user_id: str = "user1",
         poll_interval: float = 1.0,
         timeout: float = 60.0,
-        transport: HttpJson = _http_json,
+        http_timeout: float = DEFAULT_HTTP_TIMEOUT,
+        transport: Optional[HttpJson] = None,
     ) -> None:
         if not secret:
             raise ValueError("A Direct Line secret is required")
@@ -68,12 +77,16 @@ class DirectLineClient:
             raise ValueError("poll_interval must be positive")
         if timeout <= 0:
             raise ValueError("timeout must be positive")
+        if http_timeout <= 0:
+            raise ValueError("http_timeout must be positive")
         self.secret = secret
         self.endpoint = endpoint.rstrip("/")
         self.user_id = user_id
         self.poll_interval = poll_interval
         self.timeout = timeout
-        self._transport = transport
+        self._transport = transport or functools.partial(
+            _http_json, http_timeout=http_timeout
+        )
         self._conversation_id: Optional[str] = None
         self._watermark: Optional[str] = None
 

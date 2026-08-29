@@ -35,6 +35,8 @@ class DirectLineClientTest(unittest.TestCase):
             DirectLineClient(secret="s", poll_interval=0)
         with self.assertRaises(ValueError):
             DirectLineClient(secret="s", timeout=0)
+        with self.assertRaises(ValueError):
+            DirectLineClient(secret="s", http_timeout=0)
 
     def test_ask_starts_conversation_sends_and_reads_reply(self):
         transport = FakeTransport(
